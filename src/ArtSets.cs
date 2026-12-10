@@ -8,6 +8,112 @@ namespace BongoBro
     public static partial class Art
     {
         // ======================= set pieces =======================
+        // black ninja headband with a scratched metal plate
+        static void NinjaBand(Graphics g)
+        {
+            Color ink = Color.FromArgb(30, 32, 40);
+            using (GraphicsPath tail = new GraphicsPath())
+            {
+                tail.AddBezier(244, 104, 258, 112, 264, 128, 272, 142);
+                tail.AddLine(272, 142, 262, 144);
+                tail.AddBezier(262, 144, 256, 130, 250, 118, 240, 112);
+                tail.CloseFigure();
+                Fill(g, Color.FromArgb(52, 56, 70), tail);
+                Stroke(g, ink, 1.6f, tail);
+            }
+            using (GraphicsPath b = new GraphicsPath())
+            {
+                b.AddBezier(110, 100, 140, 82, 220, 82, 250, 100);
+                b.AddLine(250, 100, 250, 117);
+                b.AddBezier(250, 117, 220, 99, 140, 99, 110, 117);
+                b.CloseFigure();
+                Grad(g, b, Color.FromArgb(66, 72, 88), Color.FromArgb(40, 44, 56));
+                Stroke(g, ink, 2f, b);
+            }
+            using (GraphicsPath pl = new GraphicsPath())
+            {
+                pl.AddBezier(150, 96, 165, 90, 195, 90, 210, 96);
+                pl.AddLine(210, 96, 210, 108);
+                pl.AddBezier(210, 108, 195, 102, 165, 102, 150, 108);
+                pl.CloseFigure();
+                Grad(g, pl, Color.FromArgb(210, 214, 224), Color.FromArgb(140, 146, 160));
+                Stroke(g, Color.FromArgb(70, 76, 90), 1.6f, pl);
+            }
+            Line(g, Color.FromArgb(90, 96, 110), 1.4f, 168, 96, 174, 104);
+            Line(g, Color.FromArgb(90, 96, 110), 1.4f, 186, 94, 192, 103);
+        }
+
+        // black mask over the lower half of the face, red trim
+        static void NinjaMask(Graphics g)
+        {
+            using (GraphicsPath m = new GraphicsPath())
+            {
+                m.AddBezier(136, 152, 150, 178, 165, 196, 180, 199);
+                m.AddBezier(180, 199, 195, 196, 210, 178, 224, 152);
+                m.AddLine(224, 152, 216, 146);
+                m.AddBezier(216, 146, 200, 172, 160, 172, 144, 146);
+                m.CloseFigure();
+                Grad(g, m, Color.FromArgb(54, 58, 72), Color.FromArgb(28, 30, 40));
+                Stroke(g, Color.FromArgb(16, 18, 26), 2f, m);
+            }
+            Bez(g, Color.FromArgb(220, 60, 70), 2.2f, 148, 154, 165, 180, 195, 180, 212, 154);
+            Bez(g, A(110, Color.FromArgb(220, 60, 70)), 1.4f, 152, 158, 166, 182, 194, 182, 208, 158);
+        }
+
+        // black fingerless wraps with red cords
+        static void NinjaGloves(Graphics g, float tx)
+        {
+            Color c = Color.FromArgb(46, 50, 64), d = Color.FromArgb(18, 20, 28);
+            using (LinearGradientBrush b = VBrush(Color.FromArgb(70, 76, 94), c)) HandShape(g, tx, b, d, 2.4f);
+            FingerLines(g, d, 1.5f);
+            using (Pen cord = P(Color.FromArgb(220, 60, 70), 2f))
+            {
+                g.DrawLine(cord, -12, 8, 12, 16);
+                g.DrawLine(cord, -12, 16, 12, 8);
+            }
+            Cuff(g, Color.FromArgb(46, 50, 64), d, 9);
+        }
+
+        // a ninja crow with a tiny headband
+        static void NinjaCrow(Graphics g, float t, bool sleep)
+        {
+            Color body = Color.FromArgb(40, 44, 56), dark = Color.FromArgb(20, 22, 30);
+            float bob = sleep ? 0 : Sin(t * 3) * 2;
+            using (GraphicsPath wing = new GraphicsPath())
+            {
+                wing.AddBezier(4, -34, 26 + bob, -30, 30 + bob, -12, 12, -8);
+                wing.AddBezier(12, -8, 16, -20, 12, -28, 4, -34);
+                Grad(g, wing, Color.FromArgb(60, 66, 82), dark);
+                Stroke(g, PetInk, 1.5f, wing);
+            }
+            using (GraphicsPath bd = new GraphicsPath())
+            {
+                bd.AddEllipse(-17, -44 + bob, 30, 36);
+                Grad(g, bd, Mix(body, Color.White, 0.15f), dark);
+                Stroke(g, PetInk, 1.8f, bd);
+            }
+            // beak
+            using (GraphicsPath bk = new GraphicsPath())
+            {
+                bk.AddPolygon(new PointF[] { new PointF(13, -30 + bob), new PointF(24, -26 + bob), new PointF(13, -22 + bob) });
+                Grad(g, bk, Color.FromArgb(255, 200, 80), Color.FromArgb(220, 140, 30));
+                Stroke(g, PetInk, 1.2f, bk);
+            }
+            // tiny red headband
+            using (GraphicsPath hb = new GraphicsPath())
+            {
+                hb.AddBezier(-14, -36 + bob, -2, -42 + bob, 6, -42 + bob, 12, -38 + bob);
+                hb.AddLine(12, -38 + bob, 12, -33 + bob);
+                hb.AddBezier(12, -33 + bob, 4, -37 + bob, -4, -37 + bob, -14, -31 + bob);
+                hb.CloseFigure();
+                Grad(g, hb, Color.FromArgb(230, 70, 76), Color.FromArgb(160, 30, 40));
+                Stroke(g, PetInk, 1.2f, hb);
+            }
+            PetEyes(g, -5, 7, -27 + bob, sleep, 2.2f);
+            Cheeks(g, -8, 8, -21 + bob);
+        }
+
+        // ======================= set pieces =======================
         static void SamuraiBand(Graphics g)
         {
             Color ink = Color.FromArgb(120, 110, 100);
@@ -206,6 +312,25 @@ namespace BongoBro
                 float px = 180 + Cos(a) * 150, py = 112 + Sin(a) * 34;
                 if (Sin(a) < 0) Planet(g, px, py, t);
             }
+            else if (set == "set_ninja")
+            {
+                // bamboo silhouettes in the mist behind him
+                Glow(g, 180, 300, 210, 90, Color.FromArgb(120, 160, 150), 60);
+                using (Pen bamb = P(Color.FromArgb(150, 40, 66, 60), 5f))
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float x = 24 + i * 72 + Sin(t * 0.7f + i) * 4;
+                        g.DrawLine(bamb, x, 40, x + 6, 240);
+                        using (Pen seg = P(Color.FromArgb(130, 60, 90, 84), 2f))
+                            for (int k = 1; k < 5; k++) g.DrawLine(seg, x - 3 + k, 40 + k * 40, x + 9 + k, 40 + k * 40);
+                    }
+                // drifting mist
+                for (int i = 0; i < 5; i++)
+                {
+                    float ph = (t * 0.1f + i / 5f) % 1f;
+                    Glow(g, 20 + (i * 79) % 320 + Sin(t + i) * 20, 260 - ph * 200, 60, 26, Color.FromArgb(170, 190, 200), (int)(70 * (1 - ph)));
+                }
+            }
             else PersonalBonusBack(g, p, set, t);
         }
 
@@ -240,6 +365,35 @@ namespace BongoBro
             {
                 float a = t * 0.6f;
                 if (Sin(a) >= 0) Planet(g, 180 + Cos(a) * 150, 112 + Sin(a) * 34, t);
+            }
+            else if (set == "set_ninja" && p.PetHop > 0)
+            {
+                // a shuriken flies off on every key press
+                float k = 1 - p.PetHop;
+                int a = (int)(255 * p.PetHop);
+                float sx = 250 - k * 150, sy = 250 - Sin(k * Math.PI) * 44;
+                GraphicsState st = g.Save();
+                g.TranslateTransform(sx, sy);
+                g.RotateTransform(k * 540);
+                using (Pen bl = P(A(a, Color.FromArgb(210, 214, 224)), 2.2f))
+                using (SolidBrush dark = new SolidBrush(A(a, Color.FromArgb(40, 44, 56))))
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float ang = i * 90f;
+                        GraphicsState bs = g.Save();
+                        g.RotateTransform(ang);
+                        using (GraphicsPath blade = new GraphicsPath())
+                        {
+                            blade.AddPolygon(new PointF[] { new PointF(0, 0), new PointF(-5, -6), new PointF(0, -18), new PointF(5, -6) });
+                            g.FillPath(dark, blade);
+                            g.DrawPath(bl, blade);
+                        }
+                        g.Restore(bs);
+                    }
+                    using (SolidBrush hub = new SolidBrush(A(a, Color.FromArgb(220, 60, 70)))) g.FillEllipse(hub, -2.5f, -2.5f, 5, 5);
+                }
+                g.Restore(st);
             }
             else PersonalBonusFront(g, p, set, t);
         }

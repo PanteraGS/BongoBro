@@ -43,6 +43,7 @@ namespace BongoBro
         QuestsForm quests;
         StatsForm stats;
         LeaderboardForm lb;
+        TypingForm typing;
         DevForm dev;
         // reactions: pet hop, joy after rewards, waking up, occasional yawns
         int petHopAt = -100000, happyUntil = -100000, wokeUntil = -100000, yawnUntil = -100000, nextYawn, frame;
@@ -101,10 +102,12 @@ namespace BongoBro
             msHook = Native.SetWindowsHookEx(14, msProc, mod, 0);
             Game.Unlocked += OnUnlocked;
             Quests.Completed += OnQuestDone;
+            WeeklyQuests.Completed += OnWeeklyQuestDone;
             PetLevels.LevelUp += OnPetLevelUp;
             Game.StreakDay += OnStreakDay;
             Game.TouchDay();
             Quests.Refresh(Game.S);
+            WeeklyQuests.Refresh(Game.S);
             Game.CheckAchievements();
             lastDayCheck = Environment.TickCount;
             counter = new CounterForm(this);
@@ -160,6 +163,7 @@ namespace BongoBro
                 int vk = Marshal.ReadInt32(l);
                 if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
                 {
+                    if (TypingForm.Active != null) TypingForm.Active.OnVk(vk, Marshal.ReadInt32(l, 4));
                     if (!held.ContainsKey(vk))
                     {
                         bool right = nextRight;
@@ -214,13 +218,14 @@ namespace BongoBro
 
         void OnBoxEarned()
         {
-            bool ny = Game.LastBoxNewYear;
-            fxText = ny ? "+1 НОВОГОДНИЙ!" : "+1 ЛУТБОКС!";
+            SeasonEvent ev = Game.LastBoxEvent;
+            fxText = ev != null ? "+1 " + ev.BoxAdj.ToUpper() + "!" : "+1 ЛУТБОКС!";
             Sound.Event("box");
             happyUntil = Environment.TickCount + 3000;
             boxFxUntil = Environment.TickCount + 3000;
-            if (ny) Balloon("loot", "Новогодний лутбокс!", "В нём вещи, которые выпадают только " + NewYear.Period + ".");
-            else Balloon("loot", "Новый лутбокс!", "Ещё 2000 нажатий позади. Открой лутбокс в меню персонажа.");
+            if (Game.LastBoxBurned) Balloon("loot", "Лутбокс сгорел!", "Хранится не больше " + Game.MaxBoxes + " лутбоксов каждого вида. Сначала открой накопленные!");
+            else if (ev != null) Balloon("loot", ev.BoxAdj + " лутбокс!", "В нём вещи, которые выпадают только " + ev.Period + ".");
+            else Balloon("loot", "Новый лутбокс!", "Ещё " + Ui.Num(Game.BoxEvery) + " нажатий позади. Открой лутбокс в меню персонажа.");
         }
 
         void OnQuestDone(Quest q, bool all)
@@ -230,6 +235,15 @@ namespace BongoBro
             happyUntil = Environment.TickCount + 3000;
             boxFxUntil = Environment.TickCount + 3000;
             Balloon("quests", all ? "Все задания дня выполнены!" : "Задание выполнено", q.Text + "\nНаграда: 1 лутбокс" + (all ? " и ещё +" + Quests.BonusBoxes + " за все три" : ""));
+        }
+
+        void OnWeeklyQuestDone(Quest q, bool all)
+        {
+            fxText = "НЕДЕЛЬНОЕ!";
+            Sound.Event("ach");
+            happyUntil = Environment.TickCount + 3000;
+            boxFxUntil = Environment.TickCount + 3000;
+            Balloon("wquests", all ? "Все задания недели выполнены!" : "Недельное задание выполнено", q.Text + "\nНаграда: 2 лутбокса" + (all ? " и золотой лутбокс за все три" : ""));
         }
 
         void OnPetLevelUp(string pet, int level)
@@ -323,6 +337,12 @@ namespace BongoBro
             ShowForm(quests);
         }
 
+        public void OpenTyping()
+        {
+            if (typing == null || typing.IsDisposed) typing = new TypingForm();
+            ShowForm(typing);
+        }
+
         public void OpenStats()
         {
             if (stats == null || stats.IsDisposed) stats = new StatsForm();
@@ -371,15 +391,16 @@ namespace BongoBro
             pose.PetHop = Math.Max(0f, 1f - (now - petHopAt) / 260f);
             pose.PetLevel = PetLevels.LevelOf(Game.S, Game.S.Pet);
             pose.NewYear = NewYear.Active;
+            pose.Love = Seasons.ValentineEv.Active;
 
             // full frame rate for glowing items, set effects and hops; half rate for calm idle motion
             bool anim = Art.IsAnimated(pose) || pose.ActiveSet != null || pose.PetHop > 0 || pose.Mood != Mood.Normal;
-            bool calm = pose.Pet != null || pose.NewYear || pose.Day == DayPhase.Morning || pose.Day == DayPhase.Night;
+            bool calm = pose.Pet != null || pose.NewYear || pose.Love || pose.Day == DayPhase.Morning || pose.Day == DayPhase.Night;
             frame++;
             string sig = string.Concat(new object[] {
                 pose.LeftDown, pose.RightDown, pose.OnMouse, pose.MouseDown, pose.Blink, pose.LitKey,
                 pose.MouseDX, pose.MouseDY, pose.Hat, pose.Glasses, pose.Gloves, pose.Face, pose.Theme, pose.Character,
-                pose.Pet, pose.PetLevel, pose.Mood, pose.Day, pose.NewYear, Game.DevMode, scale });
+                pose.Pet, pose.PetLevel, pose.Mood, pose.Day, pose.NewYear, pose.Love, Game.DevMode, scale });
             if (shown && (anim || (calm && frame % 2 == 0) || sig != lastSig))
             {
                 lastSig = sig;
@@ -613,6 +634,7 @@ namespace BongoBro
             miAch = new ToolStripMenuItem("Достижения", Ui.MenuIcon("trophy", ip), delegate { OpenAchievements(); });
             ToolStripMenuItem miBoard = new ToolStripMenuItem("Лидерборд", Ui.MenuIcon("podium", ip), delegate { OpenLeaderboard(); });
             miQuests = new ToolStripMenuItem("Задания дня", Ui.MenuIcon("quest", ip), delegate { OpenQuests(); });
+            ToolStripMenuItem miType = new ToolStripMenuItem("Скорость печати", Ui.MenuIcon("type", ip), delegate { OpenTyping(); });
             ToolStripMenuItem miStats = new ToolStripMenuItem("Статистика", Ui.MenuIcon("chart", ip), delegate { OpenStats(); });
             miChar = new ToolStripMenuItem("Персонаж", Ui.MenuIcon("user", ip));
             foreach (string id in Characters.Ids)
@@ -665,8 +687,16 @@ namespace BongoBro
             foreach (string m in Sound.Modes)
             {
                 string mode = m;
+                string pack = Sound.PackItem(mode);
                 ToolStripMenuItem it = new ToolStripMenuItem(Sound.ModeName(mode));
                 it.Tag = mode;
+                if (pack != null)
+                {
+                    // loot-box packs stay locked until they drop
+                    bool owned = Game.S.Owned.Contains(pack);
+                    it.Enabled = owned;
+                    if (!owned) it.Text += "  (из лутбокса)";
+                }
                 it.Click += delegate { Game.S.SoundMode = mode; Game.Save(); Sound.Key(true); };
                 miSound.DropDownItems.Add(it);
             }
@@ -697,7 +727,7 @@ namespace BongoBro
             ToolStripMenuItem miExit = new ToolStripMenuItem("Выход", Ui.MenuIcon("exit", ip), delegate { Close(); });
 
             menu.Items.AddRange(new ToolStripItem[] {
-                header, new ToolStripSeparator(), miChar, miBox, miShop, miQuests, miAch, miStats, miBoard, new ToolStripSeparator(),
+                header, new ToolStripSeparator(), miChar, miBox, miShop, miQuests, miType, miAch, miStats, miBoard, new ToolStripSeparator(),
                 charSlider.Host, counterSlider.Host, new ToolStripSeparator(),
                 miSound, tDay, tAuto, tTop, tCounter, tShown, miReset, new ToolStripSeparator(), miUpdate, miDev, miExit });
 

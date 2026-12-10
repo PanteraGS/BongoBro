@@ -22,12 +22,14 @@ namespace BongoBro
 
         static int Count(BoxKind k)
         {
-            return k == BoxKind.Gold ? Game.S.GoldBoxes : k == BoxKind.NewYear ? Game.S.NyBoxes : Game.S.Boxes;
+            return k == BoxKind.Gold ? Game.S.GoldBoxes : k == BoxKind.NewYear ? Game.S.NyBoxes
+                : k == BoxKind.Love ? Game.S.LoveBoxes : Game.S.Boxes;
         }
 
         static Color KindColor(BoxKind k)
         {
-            return k == BoxKind.Gold ? Ui.Gold : k == BoxKind.NewYear ? Color.FromArgb(236, 64, 70) : Ui.Accent;
+            return k == BoxKind.Gold ? Ui.Gold : k == BoxKind.NewYear ? Color.FromArgb(236, 64, 70)
+                : k == BoxKind.Love ? Color.FromArgb(255, 110, 170) : Ui.Accent;
         }
         int rollStart, shownAt;
         float target;
@@ -47,29 +49,35 @@ namespace BongoBro
 
         void Idle(Graphics g, float t)
         {
-            int boxes = Game.S.Boxes, gold = Game.S.GoldBoxes, ny = Game.S.NyBoxes;
+            int boxes = Game.S.Boxes, gold = Game.S.GoldBoxes, ny = Game.S.NyBoxes, love = Game.S.LoveBoxes;
             long left = Game.BoxEvery - Game.S.Keys % Game.BoxEvery;
-            if (gold > 0 || ny > 0)
+            if (gold > 0 || ny > 0 || love > 0)
             {
                 // several kinds side by side
                 List<BoxKind> kinds = new List<BoxKind> { BoxKind.Normal };
                 if (gold > 0) kinds.Add(BoxKind.Gold);
                 if (ny > 0) kinds.Add(BoxKind.NewYear);
+                if (love > 0) kinds.Add(BoxKind.Love);
                 float span = W / (float)kinds.Count;
                 for (int i = 0; i < kinds.Count; i++)
                 {
                     BoxKind k = kinds[i];
-                    string label = k == BoxKind.Gold ? "Золотых: " + gold : k == BoxKind.NewYear ? "Новогодних: " + ny : "Обычных: " + boxes;
+                    string label = k == BoxKind.Gold ? "Золотых: " + gold : k == BoxKind.NewYear ? "Новогодних: " + ny
+                        : k == BoxKind.Love ? "Сердечных: " + love : "Обычных: " + boxes;
                     BoxColumn(g, t, span * (i + 0.5f), label, Count(k), k, () => StartRoll(k), kinds.Count > 2 ? 110 : 130);
                 }
-                string note = ny > 0 ? "Новогодний: вещи, которые выпадают только " + NewYear.Period : "Золотой лутбокс: только IMMORTAL";
-                Ui.TextC(g, note, Ui.F(13, true), ny > 0 ? Color.FromArgb(255, 150, 150) : Ui.Gold, new RectangleF(0, 404, W, 22));
+                string note = ny > 0 ? "Новогодний: вещи, которые выпадают только " + NewYear.Period
+                    : love > 0 ? "Сердечный лутбокс: вещи только " + Seasons.ValentineEv.Period
+                    : "Золотой лутбокс: только IMMORTAL";
+                Color nc = ny > 0 ? Color.FromArgb(255, 150, 150) : love > 0 ? Color.FromArgb(255, 110, 170) : Ui.Gold;
+                Ui.TextC(g, note, Ui.F(13, true), nc, new RectangleF(0, 404, W, 22));
                 Ui.TextC(g, "До следующего: " + Ui.Num(left) + " нажатий", Ui.F(13, false), Ui.Sub, new RectangleF(0, 430, W, 22));
                 return;
             }
             float bob = boxes > 0 ? Art.Sin(t * 2.6f) * 6 : 0;
             Art.DrawLootBox(g, 360, 190 + bob, 150, t, boxes > 0);
             Ui.TextC(g, boxes > 0 ? "Доступно лутбоксов: " + boxes : "Лутбоксов пока нет", Ui.F(22, true), Ui.Fg, new RectangleF(0, 280, W, 34));
+            if (boxes >= Game.MaxBoxes) Ui.TextC(g, "Хранилище полное! Новые лутбоксы будут сгорать", Ui.F(12, true), Color.FromArgb(255, 120, 110), new RectangleF(0, 300, W, 18));
             Ui.TextC(g, "До следующего лутбокса: " + Ui.Num(left) + " нажатий", Ui.F(14, false), Ui.Sub, new RectangleF(0, 314, W, 22));
             Ui.Progress(g, new RectangleF(210, 342, 300, 8), 1f - left / (float)Game.BoxEvery, Ui.Gold);
             Button(g, new RectangleF(250, 366, 220, 50), "ОТКРЫТЬ", Ui.Accent, true, boxes > 0, () => StartRoll(BoxKind.Normal));
@@ -89,7 +97,8 @@ namespace BongoBro
             Art.DrawLootBox(g, cx, 190 + bob, size, t, count > 0, kind);
             Color c = KindColor(kind);
             Ui.TextC(g, label, Ui.F(19, true), kind == BoxKind.Normal ? Ui.Fg : c, new RectangleF(cx - 120, 284, 240, 32));
-            string btn = kind == BoxKind.Gold ? "ОТКРЫТЬ ЗОЛОТОЙ" : kind == BoxKind.NewYear ? "ОТКРЫТЬ НОВОГОДНИЙ" : "ОТКРЫТЬ";
+            string btn = kind == BoxKind.Gold ? "ОТКРЫТЬ ЗОЛОТОЙ" : kind == BoxKind.NewYear ? "ОТКРЫТЬ НОВОГОДНИЙ"
+                : kind == BoxKind.Love ? "ОТКРЫТЬ СЕРДЕЧНЫЙ" : "ОТКРЫТЬ";
             Button(g, new RectangleF(cx - 105, 336, 210, 50), btn, c, true, count > 0, open);
         }
 
@@ -98,15 +107,19 @@ namespace BongoBro
             if (st == St.Rolling || Count(kind) <= 0) return;
             rollKind = kind;
             result = kind == BoxKind.Gold ? Game.OpenGoldBox(out resultNew)
-                : kind == BoxKind.NewYear ? Game.OpenNewYearBox(out resultNew) : Game.OpenBox(out resultNew);
+                : kind == BoxKind.NewYear ? Game.OpenNewYearBox(out resultNew)
+                : kind == BoxKind.Love ? Game.OpenSeasonBox(Seasons.ValentineEv, out resultNew)
+                : Game.OpenBox(out resultNew);
             strip.Clear();
             List<Item> imm = Items.OfRarity(Rarity.Immortal);
             List<Item> nyItems = Items.NewYearItems();
+            List<Item> loveItems = Items.SeasonItems(Seasons.ValentineEv);
             for (int i = 0; i < WinIndex + 6; i++)
             {
                 if (i == WinIndex) strip.Add(result);
                 else if (kind == BoxKind.Gold) strip.Add(imm[Game.Rnd.Next(imm.Count)]);
                 else if (kind == BoxKind.NewYear) strip.Add(nyItems[Game.Rnd.Next(nyItems.Count)]);
+                else if (kind == BoxKind.Love) strip.Add(loveItems[Game.Rnd.Next(loveItems.Count)]);
                 else strip.Add(Items.Roll(Game.Rnd));
             }
             // tease: a shiny immortal right next to the winner
@@ -143,7 +156,8 @@ namespace BongoBro
                 g.FillPolygon(b, new PointF[] { new PointF(349, 320), new PointF(371, 320), new PointF(360, 306) });
             }
             string dots = new string('.', 1 + (int)(t * 3) % 3);
-            string what = rollGold ? "Открываем золотой" : rollKind == BoxKind.NewYear ? "Открываем новогодний" : "Открываем";
+            string what = rollGold ? "Открываем золотой" : rollKind == BoxKind.NewYear ? "Открываем новогодний"
+                : rollKind == BoxKind.Love ? "Открываем сердечный" : "Открываем";
             Ui.TextC(g, what + dots, Ui.F(20, true), rollKind == BoxKind.Normal ? Ui.Fg : KindColor(rollKind), new RectangleF(0, 340, W, 34));
             Ui.TextC(g, rollGold ? "Только IMMORTAL" : "Common 62%  •  Rare 26%  •  Legendary 10%  •  Immortal 2%", Ui.F(13, false), Ui.Sub, new RectangleF(0, 380, W, 24));
             if (now - rollStart > RollMs + 350)

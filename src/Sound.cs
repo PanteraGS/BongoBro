@@ -9,7 +9,15 @@ namespace BongoBro
     // and played asynchronously through winmm's PlaySound. No sound files ship with the app.
     public static class Sound
     {
-        public static readonly string[] Modes = { "off", "bongo", "mech", "soft", "chip" };
+        public static readonly string[] Modes = { "off", "bongo", "mech", "soft", "chip", "drum", "type", "cat" };
+        // these three modes come from loot-box sound packs and are locked until the pack is owned
+        public static readonly string[] PackModes = { "drum", "type", "cat" };
+
+        // the item that unlocks a pack mode ("drum" -> "snd_drum"), or null for base modes
+        public static string PackItem(string mode)
+        {
+            return Array.IndexOf(PackModes, mode) >= 0 ? "snd_" + mode : null;
+        }
 
         public static string ModeName(string m)
         {
@@ -19,6 +27,9 @@ namespace BongoBro
                 case "mech": return "Механика";
                 case "soft": return "Мягкий";
                 case "chip": return "8-бит";
+                case "drum": return "Барабаны";
+                case "type": return "Печатная машинка";
+                case "cat": return "Котофон";
                 default: return "Без звука клавиш";
             }
         }
@@ -102,6 +113,9 @@ namespace BongoBro
                 case "bongo": return Bongo(click ? 330 : (right ? 230 : 165) * detune);
                 case "mech": return Mech(click ? 1.4 : detune);
                 case "soft": return Pop(click ? 900 : (right ? 620 : 520) * detune);
+                case "drum": return Drum(click ? 240 : (right ? 150 : 110) * detune);
+                case "type": return Type(click, detune);
+                case "cat": return Meow(click ? 880 : (right ? 700 : 540) * detune);
                 default: return Chip(click ? 1320 : (right ? 880 : 660) * detune);
             }
         }
@@ -161,6 +175,57 @@ namespace BongoBro
                 double t = i / (double)Rate;
                 double sq = Math.Sin(2 * Math.PI * f * t) >= 0 ? 1 : -1;
                 b[i] = (float)(sq * 0.35 * (1 - t / 0.05));
+            }
+            return b;
+        }
+
+        static float[] Drum(double f0)
+        {
+            float[] b = Buf(0.3);
+            double ph = 0;
+            for (int i = 0; i < b.Length; i++)
+            {
+                double t = i / (double)Rate;
+                double f = f0 * (1 + 0.8 * Math.Exp(-t * 40));   // tom-tom: deeper body than the bongo
+                ph += 2 * Math.PI * f / Rate;
+                double body = Math.Sin(ph) * Math.Exp(-t * 12);
+                double slap = (rnd.NextDouble() * 2 - 1) * Math.Exp(-t * 250) * 0.4;
+                b[i] = (float)(body + slap);
+            }
+            return b;
+        }
+
+        static float[] Type(bool click, double detune)
+        {
+            float[] b = Buf(0.09);
+            double prev = 0;
+            for (int i = 0; i < b.Length; i++)
+            {
+                double t = i / (double)Rate;
+                double n = rnd.NextDouble() * 2 - 1;
+                double hp = n - prev; prev = n;
+                double clack = hp * Math.Exp(-t * 220) * 0.7;
+                double spring = Math.Sin(2 * Math.PI * 1700 * detune * t) * Math.Exp(-t * 420) * 0.4;
+                // the carriage bell rings on the mouse click
+                double bell = click ? Math.Sin(2 * Math.PI * 2100 * t) * Math.Exp(-t * 60) * 0.5 : 0;
+                b[i] = (float)(clack + spring + bell);
+            }
+            return b;
+        }
+
+        static float[] Meow(double f)
+        {
+            float[] b = Buf(0.26);
+            double ph = 0;
+            for (int i = 0; i < b.Length; i++)
+            {
+                double t = i / (double)Rate;
+                double glide = f * (1.3 - 0.5 * t / 0.26);          // meow: pitch glides down
+                double vib = 1 + 0.04 * Math.Sin(2 * Math.PI * 30 * t);
+                ph += 2 * Math.PI * glide * vib / Rate;
+                double env = Math.Min(1, t / 0.02) * Math.Exp(-t * 9);
+                double voice = Math.Sin(ph) + 0.5 * Math.Sin(ph * 2);
+                b[i] = (float)(voice * env * 0.4);
             }
             return b;
         }

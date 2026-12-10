@@ -36,7 +36,9 @@ namespace BongoBro
                 case "set_sausage_gloves": SausageGloves(g, tx); return true;
                 case "set_melon_gloves": MelonGloves(g, tx); return true;
                 case "set_beer_gloves": BeerGloves(g, tx); return true;
+                case "set_ninja_gloves": NinjaGloves(g, tx); return true;
                 case "ny_mittens": Mittens(g, tx); return true;
+                case "vl_gloves": LoveGloves(g, tx); return true;
             }
             return false;
         }
@@ -408,6 +410,7 @@ namespace BongoBro
                 case "set_pirate_patch": PirateEyepatch(g); break;
                 case "set_melon_glasses": MelonGlasses(g); break;
                 case "ny_snowflake": SnowflakeGlasses(g); break;
+                case "vl_roses": LoveGlasses(g); break;
             }
         }
 
@@ -865,7 +868,11 @@ namespace BongoBro
                 case "set_sausage_hat": SausageHat(g); break;
                 case "set_melon_hat": MelonHat(g); break;
                 case "set_beer_hat": BeerHat(g, t); break;
+                case "set_hustle_hood": PashaHoodHat(g); break;
+                case "set_ninja_band": NinjaBand(g); break;
                 case "ny_santa": SantaHat(g); break;
+                case "vl_halo": LoveHalo(g, t); break;
+                case "vl_crown": LoveCrown(g, t); break;
                 case "ny_antlers": Antlers(g); break;
                 case "ny_tree": TreeHat(g, t); break;
             }

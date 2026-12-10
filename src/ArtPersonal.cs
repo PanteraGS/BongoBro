@@ -332,6 +332,93 @@ namespace BongoBro
             SmallMouth(g, 0, -20);
         }
 
+        // a pulled-up hood over the head with drawstrings on the chest
+        static void PashaHoodHat(Graphics g)
+        {
+            Color hood = Color.FromArgb(70, 122, 104), dark = Color.FromArgb(44, 78, 66);
+            using (GraphicsPath d = new GraphicsPath())
+            {
+                d.AddBezier(100, 106, 92, 44, 142, 22, 180, 22);
+                d.AddBezier(180, 22, 218, 22, 268, 44, 260, 106);
+                d.AddBezier(260, 106, 238, 92, 200, 84, 180, 84);
+                d.AddBezier(180, 84, 160, 84, 122, 92, 100, 106);
+                d.CloseFigure();
+                Grad(g, d, Mix(hood, Color.White, 0.18f), dark);
+                Stroke(g, Mix(dark, Color.Black, 0.5f), 2.6f, d);
+            }
+            // shadowed opening around the forehead
+            using (GraphicsPath o = new GraphicsPath())
+            {
+                o.AddBezier(124, 98, 130, 64, 160, 50, 180, 50);
+                o.AddBezier(180, 50, 200, 50, 230, 64, 236, 98);
+                o.AddBezier(236, 98, 214, 86, 180, 84, 180, 84);
+                o.AddBezier(180, 84, 180, 84, 146, 86, 124, 98);
+                o.CloseFigure();
+                Fill(g, A(90, Mix(dark, Color.Black, 0.6f)), o);
+            }
+            Glow(g, 148, 44, 26, 12, Color.White, 50);
+            using (Pen s = P(Color.FromArgb(236, 236, 240), 2.6f))
+            {
+                g.DrawBezier(s, 168, 102, 166, 112, 164, 122, 166, 132);
+                g.DrawBezier(s, 192, 102, 194, 112, 196, 122, 194, 132);
+            }
+            FillEl(g, Mix(dark, Color.Black, 0.3f), 163, 130, 6, 8);
+            FillEl(g, Mix(dark, Color.Black, 0.3f), 191, 130, 6, 8);
+        }
+
+        // anxious sweat drops of the deadline crunch
+        static void HustleSweat(Graphics g)
+        {
+            SweatDrop(g, 236, 128, 11);
+            SweatDrop(g, 122, 122, 6.5f);
+            SweatDrop(g, 133, 130, 4.5f);
+        }
+
+        static void SweatDrop(Graphics g, float x, float y, float s)
+        {
+            using (GraphicsPath d = new GraphicsPath())
+            {
+                d.AddBezier(x, y - s, x + s * 0.8f, y - s * 0.2f, x + s * 0.7f, y + s * 0.6f, x, y + s);
+                d.AddBezier(x, y + s, x - s * 0.7f, y + s * 0.6f, x - s * 0.8f, y - s * 0.2f, x, y - s);
+                d.CloseFigure();
+                Grad(g, d, Color.FromArgb(200, 236, 255), Color.FromArgb(90, 170, 230));
+                Stroke(g, Color.FromArgb(40, 110, 180), 1.2f, d);
+            }
+            FillEl(g, A(200, Color.White), x - s * 0.35f, y - s * 0.15f, s * 0.35f, s * 0.5f);
+        }
+
+        // a jittery espresso bean
+        static void CoffeeBean(Graphics g, float t, bool sleep)
+        {
+            float shake = sleep ? 0 : Sin(t * 9) * 1.5f;
+            using (Pen leg = P(PetInk, 2f))
+            {
+                g.DrawLine(leg, -8, -2, -9, 5);
+                g.DrawLine(leg, 8, -2, 9, 5);
+            }
+            using (GraphicsPath body = new GraphicsPath())
+            {
+                body.AddBezier(0, -46, 20, -40, 19, -6, 0, 0);
+                body.AddBezier(0, 0, -19, -6, -20, -40, 0, -46);
+                body.CloseFigure();
+                Grad(g, body, Color.FromArgb(150, 96, 54), Color.FromArgb(86, 48, 24));
+                Stroke(g, PetInk, 2f, body);
+            }
+            // the crease down the middle
+            Bez(g, Color.FromArgb(56, 30, 14), 3f, 0, -44, -5 + shake * 0.3f, -34, 5, -22, 0, -2);
+            Bez(g, A(120, Color.FromArgb(255, 220, 170)), 1.2f, 0, -42, -4, -33, 4, -22, 0, -4);
+            if (!sleep)
+                using (Pen st = P(A(90, Color.FromArgb(220, 220, 230)), 1.6f))
+                {
+                    float w = Sin(t * 2.2) * 3;
+                    g.DrawBezier(st, -4, -52, -8 + w, -60, -w, -66, -4 + w, -72);
+                    g.DrawBezier(st, 6, -50, 10 - w, -58, 2 + w, -64, 6 - w, -70);
+                }
+            PetEyes(g, -6, 6, -24, sleep, 2.2f);
+            Cheeks(g, -9, 9, -19);
+            SmallMouth(g, 0, -18);
+        }
+
         // ======================= personal set bonuses =======================
         static void PersonalBonusBack(Graphics g, Pose p, string set, float t)
         {
@@ -394,6 +481,31 @@ namespace BongoBro
                     }
                 }
             }
+            else if (set == "set_hustle")
+            {
+                // a giant deadline timer blinking behind him, speeding up as it runs out
+                float total = 8 - (t % 8);
+                bool panic = total < 3;
+                bool blink = (t * (panic ? 4 : 1.2f)) % 2 < 1;
+                Color cc = panic && blink ? Color.FromArgb(220, 255, 74, 60) : Color.FromArgb(120, 190, 200, 220);
+                using (GraphicsPath dial = new GraphicsPath())
+                {
+                    dial.AddEllipse(100, 16, 160, 160);
+                    Fill(g, Color.FromArgb(46, 14, 18, 28), dial);
+                    Stroke(g, Color.FromArgb(170, 66, 76, 96), 5f, dial);
+                }
+                using (Pen tick = P(Color.FromArgb(150, 120, 130, 150), 2.4f))
+                    for (int i = 0; i < 12; i++)
+                    {
+                        double a = i * Math.PI / 6;
+                        g.DrawLine(tick, 180 + (float)Math.Cos(a) * 64, 96 + (float)Math.Sin(a) * 64, 180 + (float)Math.Cos(a) * 73, 96 + (float)Math.Sin(a) * 73);
+                    }
+                using (Pen h1 = P(cc, 5f))
+                    g.DrawLine(h1, 180, 96, 180 + (float)Math.Cos(t * 0.5 - Math.PI / 2) * 38, 96 + (float)Math.Sin(t * 0.5 - Math.PI / 2) * 38);
+                using (Pen h2 = P(cc, 2.6f))
+                    g.DrawLine(h2, 180, 96, 180 + (float)Math.Cos(t * 4 - Math.PI / 2) * 56, 96 + (float)Math.Sin(t * 4 - Math.PI / 2) * 56);
+                using (SolidBrush dot = new SolidBrush(cc)) g.FillEllipse(dot, 175, 91, 10, 10);
+            }
         }
 
         static void PersonalBonusFront(Graphics g, Pose p, string set, float t)
@@ -441,6 +553,22 @@ namespace BongoBro
                     float x = 140 + i * 16 + k * (i - 2.5f) * 22, y = 272 - Sin(k * Math.PI) * (36 + (i % 3) * 10), d = 6 + (i % 3) * 3;
                     FillEl(g, A(a, Foam), x - d / 2, y - d / 2, d, d);
                     using (Pen o = P(A(a / 2, Color.FromArgb(214, 170, 90)), 1f)) g.DrawEllipse(o, x - d / 2, y - d / 2, d, d);
+                }
+            }
+            else if (set == "set_hustle" && p.PetHop > 0)
+            {
+                // sparks of panicked energy burst off the keyboard on every key press
+                for (int i = 0; i < 7; i++)
+                {
+                    float ang = -0.6f - i * 0.34f;
+                    float x = 146 + i * 12 + k * (float)Math.Cos(ang) * 56;
+                    float y = 272 + k * (float)Math.Sin(ang) * 56 - Sin(k * Math.PI) * 26;
+                    Sparkle(g, x, y, 3 + (i % 3), A(a, Color.FromArgb(255, 214, 80)));
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    float x = 158 + i * 26 + k * (i - 1) * 30, y = 268 - Sin(k * Math.PI) * (42 + i * 9);
+                    SweatDrop(g, x, y, 4.5f);
                 }
             }
         }

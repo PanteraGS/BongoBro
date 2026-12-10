@@ -119,7 +119,8 @@ namespace BongoBro
                 if (total > 0)
                 {
                     float bounce = fx ? Math.Abs(Art.Sin(t * 9)) * 7 : 0;
-                    Art.DrawLootBox(g, 186, 62 - bounce, 40, t, fx, Game.S.NyBoxes > 0 ? BoxKind.NewYear : Game.S.GoldBoxes > 0 ? BoxKind.Gold : BoxKind.Normal);
+                    Art.DrawLootBox(g, 186, 62 - bounce, 40, t, fx, Game.S.NyBoxes > 0 ? BoxKind.NewYear
+                        : Game.S.LoveBoxes > 0 ? BoxKind.Love : Game.S.GoldBoxes > 0 ? BoxKind.Gold : BoxKind.Normal);
                     using (SolidBrush b = new SolidBrush(Ui.Bad)) g.FillEllipse(b, 198, 32, 19, 19);
                     using (Pen pen = new Pen(Color.White, 1.6f)) g.DrawEllipse(pen, 198, 32, 19, 19);
                     Ui.TextC(g, total > 99 ? "99" : total.ToString(), Ui.F(11, true), Color.White, new RectangleF(197, 32, 21, 19));

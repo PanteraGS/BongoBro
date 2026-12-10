@@ -8,16 +8,18 @@ namespace BongoBro
     // Wardrobe: every item comes only from loot boxes.
     public class ShopForm : CustomForm
     {
-        // index into Items.Slots, or SetsTab / NewYearTab / ExchangeTab for the extra pages
-        const int SetsTab = -1, NewYearTab = -2, ExchangeTab = -3;
+        // index into Items.Slots, or SetsTab / NewYearTab / LoveTab / ExchangeTab for the extra pages
+        const int SetsTab = -1, NewYearTab = -2, ExchangeTab = -3, LoveTab = -4;
         int tab = 0;
         bool personal;   // sets page: personal sets instead of the common ones
-        int exchangePage, gridPage;
+        int exchangePage, gridPage, setPage;
         static readonly Color ShardColor = Color.FromArgb(150, 225, 255);
 
         public void ShowSetsTab() { tab = SetsTab; }
         public void ShowPersonalSets() { tab = SetsTab; personal = true; }
+        public void SetPage(int p) { setPage = p; }
         public void ShowNewYearTab() { tab = NewYearTab; }
+        public void ShowLoveTab() { tab = LoveTab; }
         public void ShowExchangeTab() { tab = ExchangeTab; }
         public void ShowSlotTab(Slot sl) { tab = Array.IndexOf(Items.Slots, sl); }
 
@@ -68,12 +70,15 @@ namespace BongoBro
                 Game.Save();
             });
 
-            // tabs: one per slot, the gear sets, the New Year collection and the shard exchange
-            int tabs = Items.Slots.Length + 3;
+            // tabs: one per slot, the gear sets, the seasonal collections and the shard exchange
+            int tabs = Items.Slots.Length + 4;
             float tw = (856 - 8 * (tabs - 1)) / (float)tabs;
             for (int i = 0; i < tabs; i++)
             {
-                int idx = i < Items.Slots.Length ? i : i == Items.Slots.Length ? SetsTab : i == Items.Slots.Length + 1 ? NewYearTab : ExchangeTab;
+                int idx = i < Items.Slots.Length ? i
+                    : i == Items.Slots.Length ? SetsTab
+                    : i == Items.Slots.Length + 1 ? NewYearTab
+                    : i == Items.Slots.Length + 2 ? LoveTab : ExchangeTab;
                 string label;
                 if (idx == SetsTab) label = "Сеты";
                 else if (idx == ExchangeTab) label = "Обмен";
@@ -83,6 +88,12 @@ namespace BongoBro
                     foreach (Item it in Items.NewYearItems()) if (s.Owned.Contains(it.Id)) owned++;
                     label = "Новый год " + owned + "/" + Items.NewYearItems().Count;
                 }
+                else if (idx == LoveTab)
+                {
+                    int owned = 0;
+                    foreach (Item it in Items.SeasonItems(Seasons.ValentineEv)) if (s.Owned.Contains(it.Id)) owned++;
+                    label = "14 февраля " + owned + "/" + Items.SeasonItems(Seasons.ValentineEv).Count;
+                }
                 else
                 {
                     List<Item> all = Items.OfSlotBase(Items.Slots[i]);
@@ -90,27 +101,32 @@ namespace BongoBro
                     foreach (Item it in all) if (s.Owned.Contains(it.Id)) owned++;
                     label = Items.SlotName(Items.Slots[i]) + " " + owned + "/" + all.Count;
                 }
-                Color tc = idx == SetsTab ? Ui.Gold : idx == NewYearTab ? Color.FromArgb(236, 64, 70) : idx == ExchangeTab ? ShardColor : Ui.Accent;
-                Button(g, new RectangleF(292 + i * (tw + 8), 62, tw, 38), label, tc, tab == idx, true, () => { tab = idx; gridPage = 0; });
+                Color tc = idx == SetsTab ? Ui.Gold : idx == NewYearTab ? Color.FromArgb(236, 64, 70)
+                    : idx == LoveTab ? Color.FromArgb(255, 110, 170) : idx == ExchangeTab ? ShardColor : Ui.Accent;
+                Button(g, new RectangleF(292 + i * (tw + 8), 62, tw, 38), label, tc, tab == idx, true, () => { tab = idx; gridPage = 0; setPage = 0; });
             }
 
             if (tab == SetsTab) PaintSets(g, t, s);
             else if (tab == NewYearTab) PaintGrid(g, t, s, Items.NewYearItems());
+            else if (tab == LoveTab) PaintGrid(g, t, s, Items.SeasonItems(Seasons.ValentineEv));
             else if (tab == ExchangeTab) PaintExchange(g, t, s);
             else PaintGrid(g, t, s, Items.OfSlotBase(Items.Slots[tab]));
             string foot = tab == NewYearTab
                 ? "Новогодние вещи выпадают только из новогодних лутбоксов " + NewYear.Period + (NewYear.Active ? "  •  событие идёт сейчас!" : "")
+                : tab == LoveTab
+                ? "Вещи Дня влюблённых выпадают только из сердечных лутбоксов " + Seasons.ValentineEv.Period + (Seasons.ValentineEv.Active ? "  •  событие идёт сейчас!" : "")
                 : tab == ExchangeTab
                 ? "Повторы из лутбоксов превращаются в осколки — здесь они обмениваются на любую недостающую вещь"
-                : "Каждые 2000 нажатий клавиш = лутбокс  •  новые вещи выпадают без повторов, пока коллекция не собрана  •  повторы дают осколки";
-            Ui.TextC(g, foot, Ui.F(12, false), tab == NewYearTab ? Color.FromArgb(255, 160, 160) : tab == ExchangeTab ? ShardColor : Ui.Sub, new RectangleF(292, 600, 856, 24));
+                : "Каждые 10 000 нажатий клавиш = лутбокс  •  хранится не больше " + Game.MaxBoxes + " лутбоксов каждого вида  •  повторы дают осколки";
+            Ui.TextC(g, foot, Ui.F(12, false), tab == NewYearTab ? Color.FromArgb(255, 160, 160)
+                : tab == LoveTab ? Color.FromArgb(255, 110, 170) : tab == ExchangeTab ? ShardColor : Ui.Sub, new RectangleF(292, 600, 856, 24));
         }
 
         // every item the player does not own yet (except the New Year collection), cheapest first
         void PaintExchange(Graphics g, float t, SaveData s)
         {
             List<Item> missing = new List<Item>();
-            foreach (Item it in Items.All) if (!it.NewYear && !s.Owned.Contains(it.Id)) missing.Add(it);
+            foreach (Item it in Items.All) if (it.Season == null && !s.Owned.Contains(it.Id)) missing.Add(it);
             missing.Sort(delegate (Item a, Item b) { return a.Rarity != b.Rarity ? a.Rarity.CompareTo(b.Rarity) : a.Slot.CompareTo(b.Slot); });
             Ui.TextL(g, "Осколки: " + s.Shards + " ◆", Ui.F(17, true), ShardColor, 296, 110);
             if (missing.Count == 0)
@@ -212,13 +228,18 @@ namespace BongoBro
         void PaintSets(Graphics g, float t, SaveData s)
         {
             // common sets and personal (one per character) sets on two sub-pages
-            Button(g, new RectangleF(292, 110, 200, 30), "Общие сеты", Ui.Gold, !personal, true, () => { personal = false; });
-            Button(g, new RectangleF(500, 110, 200, 30), "Личные сеты", Ui.Gold, personal, true, () => { personal = true; });
+            Button(g, new RectangleF(292, 110, 200, 30), "Общие сеты", Ui.Gold, !personal, true, () => { personal = false; setPage = 0; });
+            Button(g, new RectangleF(500, 110, 200, 30), "Личные сеты", Ui.Gold, personal, true, () => { personal = true; setPage = 0; });
             List<GearSet> shown = new List<GearSet>();
             foreach (GearSet gs in GearSet.All) if ((gs.Owner != null) == personal) shown.Add(gs);
-            for (int i = 0; i < shown.Count; i++)
+            const int perPage = 3;
+            int pages = (shown.Count + perPage - 1) / perPage;
+            if (setPage >= pages) setPage = pages - 1;
+            if (setPage < 0) setPage = 0;
+            int count = Math.Min(shown.Count - setPage * perPage, perPage);
+            for (int i = 0; i < count; i++)
             {
-                GearSet set = shown[i];
+                GearSet set = shown[setPage * perPage + i];
                 List<Item> pieces = set.Pieces();
                 RectangleF row = new RectangleF(292, 148 + i * 150, 856, 144);
                 Color rc = Items.RarityColor(set.Rarity);
@@ -255,6 +276,12 @@ namespace BongoBro
                     if (it.Slot == Slot.Pet && owned) PetBadgeSmall(g, r, s, it.Id);
                     if (owned) AddHit(r, () => { if (eq) Game.Unequip(it.Slot); else Game.Equip(it); });
                 }
+            }
+            if (pages > 1)
+            {
+                Button(g, new RectangleF(W - 196, 594, 30, 28), "◀", Ui.Sub, false, setPage > 0, () => setPage--);
+                Ui.TextC(g, setPage + 1 + "/" + pages, Ui.F(13, true), Ui.Fg, new RectangleF(W - 164, 594, 54, 28));
+                Button(g, new RectangleF(W - 108, 594, 30, 28), "▶", Ui.Sub, false, setPage < pages - 1, () => setPage++);
             }
         }
     }

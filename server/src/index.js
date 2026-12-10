@@ -49,7 +49,7 @@ async function submit(req, env) {
   const id = String(b.id || ""), token = String(b.token || "");
   const name = String(b.name || "").trim().replace(/\s+/g, " ");
   const keys = Math.floor(Number(b.keys));
-  const ch = ["yura", "vlad", "stas"].includes(b.char) ? b.char : "yura";
+  const ch = ["yura", "vlad", "stas", "pasha"].includes(b.char) ? b.char : "yura";
   // avatar outfit: "hat,glasses,face" item ids; older apps do not send it and keep the stored one
   const outfit = typeof b.outfit === "string" && OUTFIT_RE.test(b.outfit) ? b.outfit : null;
   if (!/^[0-9a-f]{32}$/.test(id) || !/^[0-9a-f]{64}$/.test(token)) return json({ error: "bad_id" }, 400);

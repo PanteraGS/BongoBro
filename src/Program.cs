@@ -90,6 +90,13 @@ namespace BongoBro
             return f;
         }
 
+        static ShopForm LoveShop()
+        {
+            ShopForm f = new ShopForm();
+            f.ShowLoveTab();
+            return f;
+        }
+
         static ShopForm ExchangeShop()
         {
             ShopForm f = new ShopForm();
@@ -108,6 +115,13 @@ namespace BongoBro
         {
             ShopForm f = new ShopForm();
             if (personal) f.ShowPersonalSets(); else f.ShowSetsTab();
+            return f;
+        }
+
+        static ShopForm SetsShopPage(int page, bool personal)
+        {
+            ShopForm f = SetsShop(personal);
+            f.SetPage(page);
             return f;
         }
 
@@ -133,13 +147,16 @@ namespace BongoBro
                 which = which == "sets-pets" ? "sets" : "psets";
             }
             if (which == "loot-ny") { Game.S.GoldBoxes = 1; Game.S.NyBoxes = 2; which = "loot"; }
+            if (which == "loot-love") { Game.S.LoveBoxes = 2; which = "loot"; }
             if (which == "exchange") Game.S.Shards = 1234;
             if (which == "nyshop") NewYear.DevOverride = true;
+            if (which == "loveshop") Seasons.ValentineEv.DevOverride = true;
             if (Characters.Preview != null) Game.S.Character = Characters.Preview;
             Form f = which == "loot" ? (Form)new LootForm() : which == "shop" ? (Form)new ShopForm()
                 : which == "update" ? (Form)new UpdateForm() : which == "board" ? (Form)new LeaderboardForm()
-                : which == "dev" ? (Form)new DevForm(null) : which == "sets" ? (Form)SetsShop() : which == "psets" ? (Form)SetsShop(true) : which == "quests" ? (Form)new QuestsForm() : which == "stats" ? (Form)new StatsForm()
+                : which == "dev" ? (Form)new DevForm(null) : which == "typing" ? (Form)new TypingForm() : which == "sets" ? (Form)SetsShop() : which == "sets2" ? (Form)SetsShopPage(1, false) : which == "psets2" ? (Form)SetsShopPage(1, true) : which == "psets" ? (Form)SetsShop(true) : which == "quests" ? (Form)new QuestsForm() : which == "wquests" ? (Form)new QuestsForm { Weekly = true } : which == "stats" ? (Form)new StatsForm()
                 : which == "exchange" ? (Form)ExchangeShop()
+                : which == "loveshop" ? (Form)LoveShop()
                 : which == "nyshop" ? (Form)NewYearShop() : which == "pets" ? (Form)PetsShop() : new AchievementsForm();
             f.StartPosition = FormStartPosition.Manual;
             f.Location = new Point(-5000, -5000);

@@ -39,6 +39,18 @@ namespace BongoBro
                 Shirt = Color.FromArgb(232, 168, 30);       // beer-print jacket sleeves
                 ShirtHi = Color.FromArgb(255, 212, 92);
             }
+            else if (id == Characters.Pasha)
+            {
+                Skin = Color.FromArgb(246, 206, 176);
+                SkinShade = Color.FromArgb(230, 172, 142);
+                SkinDeep = Color.FromArgb(194, 128, 100);
+                Ink = Color.FromArgb(62, 40, 32);
+                HairC = Color.FromArgb(96, 66, 44);
+                HairDark = Color.FromArgb(50, 32, 20);
+                HairLight = Color.FromArgb(140, 104, 72);
+                Shirt = Color.FromArgb(70, 122, 104);       // teal hoodie
+                ShirtHi = Color.FromArgb(112, 168, 146);
+            }
             else
             {
                 Skin = Color.FromArgb(246, 210, 184);

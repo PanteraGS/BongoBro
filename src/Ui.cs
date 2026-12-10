@@ -244,6 +244,15 @@ namespace BongoBro
                                 g.FillRectangle(br, 6, 11.5f, 8, 2);
                             }
                             break;
+                        case "type":
+                            using (GraphicsPath kb = Art.RR(new RectangleF(1.5f, 4.5f, 17, 12), 2.5f))
+                            using (SolidBrush br = new SolidBrush(Color.FromArgb(150, 225, 255))) g.FillPath(br, kb);
+                            using (SolidBrush dk = new SolidBrush(Color.FromArgb(30, 24, 60)))
+                            {
+                                for (int r = 0; r < 2; r++) for (int i = 0; i < 4; i++) g.FillRectangle(dk, 4 + i * 3.4f, 7 + r * 3.4f, 2.2f, 2.2f);
+                                g.FillRectangle(dk, 5.5f, 13.8f, 9, 2.2f);
+                            }
+                            break;
                         case "user":
                             g.DrawEllipse(p, 6.5f, 2.5f, 7, 7);
                             g.DrawArc(p, 3, 11, 14, 12, 180, 180);

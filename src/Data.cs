@@ -10,7 +10,7 @@ using Microsoft.Win32;
 namespace BongoBro
 {
     public enum Rarity { Common = 0, Rare = 1, Legendary = 2, Immortal = 3 }
-    public enum Slot { Hat = 0, Glasses = 1, Gloves = 2, Face = 3, Theme = 4, Pet = 5 }
+    public enum Slot { Hat = 0, Glasses = 1, Gloves = 2, Face = 3, Theme = 4, Pet = 5, Sound = 6 }
 
     public class Item
     {
@@ -19,7 +19,8 @@ namespace BongoBro
         public Slot Slot;
         public Rarity Rarity;
         public string Set;   // id of the gear set this item belongs to, or null
-        public bool NewYear; // drops only from New Year boxes
+        public string Season;  // id of the seasonal event this item drops from ("ny", "love"), or null
+        public bool NewYear { get { return Season == "ny"; } set { if (value) Season = "ny"; } }
         public Item(string id, string name, Slot slot, Rarity rarity) { Id = id; Name = name; Slot = slot; Rarity = rarity; }
     }
 
@@ -27,7 +28,7 @@ namespace BongoBro
     {
         public static readonly List<Item> All = new List<Item>();
         public static readonly double[] Chances = { 0.62, 0.26, 0.10, 0.02 };
-        public static readonly Slot[] Slots = { Slot.Hat, Slot.Glasses, Slot.Gloves, Slot.Face, Slot.Theme, Slot.Pet };
+        public static readonly Slot[] Slots = { Slot.Hat, Slot.Glasses, Slot.Gloves, Slot.Face, Slot.Theme, Slot.Pet, Slot.Sound };
 
         // A duplicate from a loot box turns into shards; shards buy specific items on the exchange tab.
         public static int ShardValue(Rarity r)
@@ -84,6 +85,12 @@ namespace BongoBro
                 new[] { "pet_fox", "Лисёнок", "pet_panda", "Панда", "pet_owl", "Совёнок", "pet_axolotl", "Аксолотль", "pet_turtle", "Черепашка" },
                 new[] { "pet_corgi", "Корги", "pet_melon", "Мини-арбуз", "pet_robot", "Робот", "pet_phoenix", "Феникс" },
                 new[] { "pet_dragon", "Дракончик", "pet_unicorn", "Единорожек" });
+            // sound packs: equipping one switches the key sounds to its mode
+            Group(Slot.Sound,
+                new string[0],
+                new[] { "snd_drum", "Барабанная установка" },
+                new[] { "snd_type", "Печатная машинка" },
+                new[] { "snd_cat", "Котофон" });
 
             // gear sets: 4 pieces each, a bonus effect when all are worn
             SetPiece("set_samurai", Rarity.Common, Slot.Hat, "set_samurai_band", "Хатимаки");
@@ -111,6 +118,14 @@ namespace BongoBro
             SetPiece("set_beer", Rarity.Rare, Slot.Face, "set_beer_face", "Пенные усы");
             SetPiece("set_beer", Rarity.Rare, Slot.Gloves, "set_beer_gloves", "Пенные перчатки");
             SetPiece("set_beer", Rarity.Rare, Slot.Pet, "set_beer_hop", "Хмелёк");
+            SetPiece("set_hustle", Rarity.Rare, Slot.Hat, "set_hustle_hood", "Капюшон суетолога");
+            SetPiece("set_hustle", Rarity.Rare, Slot.Face, "set_hustle_face", "Потный дедлайн");
+            SetPiece("set_hustle", Rarity.Rare, Slot.Theme, "set_hustle_style", "Тик-так, дедлайн");
+            SetPiece("set_hustle", Rarity.Rare, Slot.Pet, "set_hustle_bean", "Зерно эспрессо");
+            SetPiece("set_ninja", Rarity.Legendary, Slot.Hat, "set_ninja_band", "Повязка ниндзя");
+            SetPiece("set_ninja", Rarity.Legendary, Slot.Face, "set_ninja_mask", "Маска ниндзя");
+            SetPiece("set_ninja", Rarity.Legendary, Slot.Gloves, "set_ninja_gloves", "Обмотки ниндзя");
+            SetPiece("set_ninja", Rarity.Legendary, Slot.Pet, "set_ninja_crow", "Ворон-ниндзя");
 
             // New Year collection: only from New Year boxes, which drop from 15 December to 15 January
             NewYearItem(Rarity.Common, Slot.Hat, "ny_santa", "Шапка Деда Мороза");
@@ -122,25 +137,50 @@ namespace BongoBro
             NewYearItem(Rarity.Legendary, Slot.Theme, "ny_style", "Ёлочные игрушки");
             NewYearItem(Rarity.Legendary, Slot.Pet, "ny_snowman", "Снеговик");
             NewYearItem(Rarity.Immortal, Slot.Hat, "ny_tree", "Ёлка с гирляндой");
+
+            // Valentine collection: only from heart boxes, which drop from 7 to 21 February
+            LoveItem(Rarity.Common, Slot.Face, "vl_cheek", "Сердечки на щеках");
+            LoveItem(Rarity.Common, Slot.Gloves, "vl_gloves", "Варежки с сердечками");
+            LoveItem(Rarity.Common, Slot.Glasses, "vl_roses", "Очки «Роза»");
+            LoveItem(Rarity.Rare, Slot.Hat, "vl_halo", "Нимб Амура");
+            LoveItem(Rarity.Rare, Slot.Face, "vl_lips", "Алые губы");
+            LoveItem(Rarity.Rare, Slot.Theme, "vl_style", "Розовый неон");
+            LoveItem(Rarity.Legendary, Slot.Pet, "vl_cupid", "Купидончик");
+            LoveItem(Rarity.Immortal, Slot.Hat, "vl_crown", "Корона Купидона");
         }
 
         static void NewYearItem(Rarity r, Slot s, string id, string name)
         {
+            SeasonItem(Seasons.NewYearEv, r, s, id, name);
+        }
+
+        static void LoveItem(Rarity r, Slot s, string id, string name)
+        {
+            SeasonItem(Seasons.ValentineEv, r, s, id, name);
+        }
+
+        static void SeasonItem(SeasonEvent ev, Rarity r, Slot s, string id, string name)
+        {
             Item it = new Item(id, name, s, r);
-            it.NewYear = true;
+            it.Season = ev.Id;
             All.Add(it);
+        }
+
+        public static List<Item> SeasonItems(SeasonEvent ev)
+        {
+            List<Item> l = new List<Item>();
+            foreach (Item it in All) if (it.Season == ev.Id) l.Add(it);
+            return l;
         }
 
         public static List<Item> NewYearItems()
         {
-            List<Item> l = new List<Item>();
-            foreach (Item it in All) if (it.NewYear) l.Add(it);
-            return l;
+            return SeasonItems(Seasons.NewYearEv);
         }
 
-        // New Year box: a New Year item by the usual rarity odds, unowned ones first;
+        // seasonal box: an event item by the usual rarity odds, unowned ones first;
         // once the whole collection is owned it gives an ordinary item instead
-        public static Item RollNewYear(Random rnd, HashSet<string> owned)
+        public static Item RollSeason(Random rnd, HashSet<string> owned, SeasonEvent ev)
         {
             int r0 = (int)RollRarity(rnd);
             List<int> order = new List<int>();
@@ -150,10 +190,15 @@ namespace BongoBro
             foreach (int r in order)
             {
                 List<Item> pool = new List<Item>();
-                foreach (Item it in NewYearItems()) if ((int)it.Rarity == r && !owned.Contains(it.Id)) pool.Add(it);
+                foreach (Item it in SeasonItems(ev)) if ((int)it.Rarity == r && !owned.Contains(it.Id)) pool.Add(it);
                 if (pool.Count > 0) return pool[rnd.Next(pool.Count)];
             }
             return RollNew(rnd, owned);
+        }
+
+        public static Item RollNewYear(Random rnd, HashSet<string> owned)
+        {
+            return RollSeason(rnd, owned, Seasons.NewYearEv);
         }
 
         static void SetPiece(string set, Rarity r, Slot s, string id, string name)
@@ -163,11 +208,11 @@ namespace BongoBro
             All.Add(it);
         }
 
-        // items shown in a slot tab of the wardrobe (set pieces and New Year items have their own tabs)
+        // items shown in a slot tab of the wardrobe (set pieces and seasonal items have their own tabs)
         public static List<Item> OfSlotBase(Slot s)
         {
             List<Item> l = new List<Item>();
-            foreach (Item it in All) if (it.Slot == s && it.Set == null && !it.NewYear) l.Add(it);
+            foreach (Item it in All) if (it.Slot == s && it.Set == null && it.Season == null) l.Add(it);
             return l;
         }
 
@@ -268,6 +313,7 @@ namespace BongoBro
                 case Slot.Face: return "Лицо";
                 case Slot.Theme: return "Стиль";
                 case Slot.Pet: return "Питомцы";
+                case Slot.Sound: return "Звуки";
                 default: return "Шапки";
             }
         }
@@ -281,6 +327,7 @@ namespace BongoBro
                 case Slot.Face: return "Лицо";
                 case Slot.Theme: return "Стиль";
                 case Slot.Pet: return "Питомец";
+                case Slot.Sound: return "Звук";
                 default: return "Шапка";
             }
         }
@@ -289,24 +336,24 @@ namespace BongoBro
     public static class Characters
     {
         // Ids are stored in the save file: never rename them.
-        public const string Yura = "yura", Vlad = "vlad", Stas = "stas";
-        public static readonly string[] Ids = { Yura, Vlad, Stas };
+        public const string Yura = "yura", Vlad = "vlad", Stas = "stas", Pasha = "pasha";
+        public static readonly string[] Ids = { Yura, Vlad, Stas, Pasha };
 
         public static string Name(string id)
         {
-            return id == Vlad ? "Влад" : id == Stas ? "Стасян" : "Юра";
+            return id == Vlad ? "Влад" : id == Stas ? "Стасян" : id == Pasha ? "Паша" : "Юра";
         }
 
         // accusative: "за Юру"
         public static string NameWhom(string id)
         {
-            return id == Vlad ? "Влада" : id == Stas ? "Стасяна" : "Юру";
+            return id == Vlad ? "Влада" : id == Stas ? "Стасяна" : id == Pasha ? "Пашу" : "Юру";
         }
 
         // genitive: "только у Юры"
         public static string NameWho(string id)
         {
-            return id == Vlad ? "Влада" : id == Stas ? "Стасяна" : "Юры";
+            return id == Vlad ? "Влада" : id == Stas ? "Стасяна" : id == Pasha ? "Паши" : "Юры";
         }
 
         // debug renders: BONGO_PREVIEW_CHAR=vlad/stas draws that character
@@ -343,15 +390,23 @@ namespace BongoBro
         public HashSet<string> Achieved = new HashSet<string>();
         // best keys-per-minute, current daily streak and the last day the app ran (yyyy-MM-dd)
         public int BestKpm, Streak;
+        // best words-per-minute in the typing test
+        public int BestWpm;
         // achievement counters: night keys, immortals from regular boxes, best leaderboard place, keys per character
-        public long NightKeys, KeysYura, KeysVlad, KeysStas;
+        public long NightKeys, KeysYura, KeysVlad, KeysStas, KeysPasha;
         public int LuckyImm, BestRank;
         // New Year boxes and how many boxes were earned during the event (every 5th is a New Year one)
         public int NyBoxes, NyCount;
+        // Valentine boxes (heart boxes) and the same every-5th counter for the February event
+        public int LoveBoxes, LoveCount;
         // daily quests: the day they belong to, today's counters and the bitmask of quests already rewarded
         public string QDay;
         public long QKeys, QClicks, QCharKeys;
         public int QKpm, QOpened, QDone;
+        // weekly quests: the week they belong to (yyyy-Www), this week's counters and the reward bitmask
+        public string WWeek;
+        public long WKeys, WClicks, WCharKeys;
+        public int WKpm, WOpened, WDone;
         // pet experience per pet id, keys per day (yyyy-MM-dd) and presses per virtual-key code
         public Dictionary<string, long> PetXp = new Dictionary<string, long>();
         public Dictionary<string, long> History = new Dictionary<string, long>();
@@ -379,6 +434,7 @@ namespace BongoBro
                 case Slot.Gloves: return Gloves;
                 case Slot.Face: return Face;
                 case Slot.Pet: return Pet;
+                case Slot.Sound: return Sound.PackItem(SoundMode);
                 default: return Theme;
             }
         }
@@ -392,6 +448,8 @@ namespace BongoBro
                 case Slot.Gloves: Gloves = id; break;
                 case Slot.Face: Face = id; break;
                 case Slot.Pet: Pet = id; break;
+                // the sound slot just mirrors the key-sound mode ("off" when nothing is equipped)
+                case Slot.Sound: SoundMode = id == null ? "off" : id.Substring(4); break;
                 default: Theme = id; break;
             }
         }
@@ -427,6 +485,7 @@ namespace BongoBro
                 sb.Append("spent=").Append(ShardsSpent.ToString(ci)).Append('\n');
                 sb.Append("achieved=").Append(string.Join(",", new List<string>(Achieved).ToArray())).Append('\n');
                 sb.Append("bestkpm=").Append(BestKpm.ToString(ci)).Append('\n');
+                sb.Append("bestwpm=").Append(BestWpm.ToString(ci)).Append('\n');
                 sb.Append("streak=").Append(Streak.ToString(ci)).Append('\n');
                 sb.Append("lastday=").Append(LastDay ?? "").Append('\n');
                 sb.Append("char=").Append(Character).Append('\n');
@@ -443,7 +502,9 @@ namespace BongoBro
                 sb.Append("kyura=").Append(KeysYura.ToString(ci)).Append('\n');
                 sb.Append("kvlad=").Append(KeysVlad.ToString(ci)).Append('\n');
                 sb.Append("kstas=").Append(KeysStas.ToString(ci)).Append('\n');
+                sb.Append("kpasha=").Append(KeysPasha.ToString(ci)).Append('\n');
                 sb.Append("nybox=").Append(NyBoxes.ToString(ci)).Append('\n');
+                sb.Append("lbox=").Append(LoveBoxes.ToString(ci)).Append('\n');
                 sb.Append("nycount=").Append(NyCount.ToString(ci)).Append('\n');
                 sb.Append("qday=").Append(QDay ?? "").Append('\n');
                 sb.Append("qkeys=").Append(QKeys.ToString(ci)).Append('\n');
@@ -452,6 +513,13 @@ namespace BongoBro
                 sb.Append("qkpm=").Append(QKpm.ToString(ci)).Append('\n');
                 sb.Append("qopen=").Append(QOpened.ToString(ci)).Append('\n');
                 sb.Append("qdone=").Append(QDone.ToString(ci)).Append('\n');
+                sb.Append("wweek=").Append(WWeek ?? "").Append('\n');
+                sb.Append("wkeys=").Append(WKeys.ToString(ci)).Append('\n');
+                sb.Append("wclicks=").Append(WClicks.ToString(ci)).Append('\n');
+                sb.Append("wchar=").Append(WCharKeys.ToString(ci)).Append('\n');
+                sb.Append("wkpm=").Append(WKpm.ToString(ci)).Append('\n');
+                sb.Append("wopen=").Append(WOpened.ToString(ci)).Append('\n');
+                sb.Append("wdone=").Append(WDone.ToString(ci)).Append('\n');
                 sb.Append("petxp=").Append(JoinMap(PetXp)).Append('\n');
                 // only the last 60 days of history are kept
                 Dictionary<string, long> hist = new Dictionary<string, long>();
@@ -598,6 +666,7 @@ namespace BongoBro
                             foreach (string a in v.Split(',')) if (a.Trim().Length > 0) d.Achieved.Add(a.Trim());
                             break;
                         case "bestkpm": int.TryParse(v, NumberStyles.Integer, ci, out d.BestKpm); break;
+                        case "bestwpm": int.TryParse(v, NumberStyles.Integer, ci, out d.BestWpm); break;
                         case "streak": int.TryParse(v, NumberStyles.Integer, ci, out d.Streak); break;
                         case "lastday": d.LastDay = id; break;
                         case "char": d.Character = Characters.Normalize(v); break;
@@ -614,7 +683,9 @@ namespace BongoBro
                         case "kyura": long.TryParse(v, NumberStyles.Integer, ci, out d.KeysYura); break;
                         case "kvlad": long.TryParse(v, NumberStyles.Integer, ci, out d.KeysVlad); break;
                         case "kstas": long.TryParse(v, NumberStyles.Integer, ci, out d.KeysStas); break;
+                        case "kpasha": long.TryParse(v, NumberStyles.Integer, ci, out d.KeysPasha); break;
                         case "nybox": int.TryParse(v, NumberStyles.Integer, ci, out d.NyBoxes); break;
+                        case "lbox": int.TryParse(v, NumberStyles.Integer, ci, out d.LoveBoxes); break;
                         case "nycount": int.TryParse(v, NumberStyles.Integer, ci, out d.NyCount); break;
                         case "qday": d.QDay = id; break;
                         case "qkeys": long.TryParse(v, NumberStyles.Integer, ci, out d.QKeys); break;
@@ -623,6 +694,13 @@ namespace BongoBro
                         case "qkpm": int.TryParse(v, NumberStyles.Integer, ci, out d.QKpm); break;
                         case "qopen": int.TryParse(v, NumberStyles.Integer, ci, out d.QOpened); break;
                         case "qdone": int.TryParse(v, NumberStyles.Integer, ci, out d.QDone); break;
+                        case "wweek": d.WWeek = id; break;
+                        case "wkeys": long.TryParse(v, NumberStyles.Integer, ci, out d.WKeys); break;
+                        case "wclicks": long.TryParse(v, NumberStyles.Integer, ci, out d.WClicks); break;
+                        case "wchar": long.TryParse(v, NumberStyles.Integer, ci, out d.WCharKeys); break;
+                        case "wkpm": int.TryParse(v, NumberStyles.Integer, ci, out d.WKpm); break;
+                        case "wopen": int.TryParse(v, NumberStyles.Integer, ci, out d.WOpened); break;
+                        case "wdone": int.TryParse(v, NumberStyles.Integer, ci, out d.WDone); break;
                         case "petxp": d.PetXp = SplitMap(v); break;
                         case "hist": d.History = SplitMap(v); break;
                         case "vk":
@@ -646,7 +724,9 @@ namespace BongoBro
 
     public static class Game
     {
-        public const int BoxEvery = 2000;
+        public const int BoxEvery = 10000;
+        // at most this many unopened boxes of each kind can be hoarded
+        public const int MaxBoxes = 3;
         public static SaveData S;
         public static readonly Random Rnd = new Random();
         public static bool Dirty;
@@ -660,6 +740,15 @@ namespace BongoBro
                 Item it = Items.Get(id);
                 if (id != null && (it == null || it.Slot != s || !S.Owned.Contains(id))) S.SetEquipped(s, null);
             }
+            ClampBoxes(); // hoarded boxes above the cap burn on migration
+        }
+
+        public static void ClampBoxes()
+        {
+            if (S.Boxes > MaxBoxes) S.Boxes = MaxBoxes;
+            if (S.GoldBoxes > MaxBoxes) S.GoldBoxes = MaxBoxes;
+            if (S.NyBoxes > MaxBoxes) S.NyBoxes = MaxBoxes;
+            if (S.LoveBoxes > MaxBoxes) S.LoveBoxes = MaxBoxes;
         }
 
         public static void Save()
@@ -709,10 +798,25 @@ namespace BongoBro
         // Raised for every achievement unlocked (its reward is already granted).
         public static event Action<Achievement> Unlocked;
 
-        public static int TotalBoxes { get { return S.Boxes + S.GoldBoxes + S.NyBoxes; } }
+        public static int TotalBoxes { get { return S.Boxes + S.GoldBoxes + S.NyBoxes + S.LoveBoxes; } }
 
-        // true when the last box earned by key presses was a New Year one
-        public static bool LastBoxNewYear;
+        // the seasonal event the last earned box belonged to, or null for a regular one
+        public static SeasonEvent LastBoxEvent;
+        // kept for old call sites: true when the last box was a New Year one
+        public static bool LastBoxNewYear { get { return LastBoxEvent == Seasons.NewYearEv; } }
+        // true when the last earned box burned because the storage was full
+        public static bool LastBoxBurned;
+
+        // boxes of a seasonal event in the save; returns false when full
+        static bool AddSeasonBox(SeasonEvent ev)
+        {
+            int count = ev == Seasons.NewYearEv ? S.NyBoxes : S.LoveBoxes;
+            if (count >= MaxBoxes) return true;
+            if (ev == Seasons.NewYearEv) S.NyBoxes++; else S.LoveBoxes++;
+            return false;
+        }
+
+        static int SeasonBoxes(SeasonEvent ev) { return ev == Seasons.NewYearEv ? S.NyBoxes : S.LoveBoxes; }
 
         // returns true when a new loot box was earned
         public static bool AddKey(int vk)
@@ -720,18 +824,31 @@ namespace BongoBro
             S.Keys++;
             if (S.Character == Characters.Vlad) S.KeysVlad++;
             else if (S.Character == Characters.Stas) S.KeysStas++;
+            else if (S.Character == Characters.Pasha) S.KeysPasha++;
             else S.KeysYura++;
             if (DateTime.Now.Hour < 5) S.NightKeys++;
             Stats.CountKey(S, vk);
             PetLevels.AddXp(S);
             Quests.OnKey(S);
+            WeeklyQuests.OnKey(S);
             Dirty = true;
             bool box = false;
             if (S.Keys % BoxEvery == 0)
             {
-                // during the New Year event every 5th box is a New Year one
-                LastBoxNewYear = NewYear.Active && ++S.NyCount % 5 == 0;
-                if (LastBoxNewYear) S.NyBoxes++; else S.Boxes++;
+                // during a seasonal event every 5th box is an event one
+                LastBoxEvent = null;
+                SeasonEvent ev = Seasons.Current;
+                if (ev != null)
+                {
+                    if (ev == Seasons.NewYearEv) { if (++S.NyCount % 5 == 0) LastBoxEvent = ev; }
+                    else if (++S.LoveCount % 5 == 0) LastBoxEvent = ev;
+                }
+                if (LastBoxEvent != null) LastBoxBurned = AddSeasonBox(LastBoxEvent);
+                else
+                {
+                    LastBoxBurned = S.Boxes >= MaxBoxes;
+                    if (!LastBoxBurned) S.Boxes++;
+                }
                 Save();
                 box = true;
             }
@@ -739,7 +856,7 @@ namespace BongoBro
             return box;
         }
 
-        public static void AddClick() { S.Clicks++; Quests.OnClick(S); Dirty = true; CheckAchievements(); }
+        public static void AddClick() { S.Clicks++; Quests.OnClick(S); WeeklyQuests.OnClick(S); Dirty = true; CheckAchievements(); }
 
         // the top-3 achievement counts only once the table has enough players
         public const int TopMinPlayers = 5;
@@ -755,6 +872,7 @@ namespace BongoBro
         public static void ReportKpm(int kpm)
         {
             Quests.OnKpm(S, kpm);
+            WeeklyQuests.OnKpm(S, kpm);
             if (kpm <= S.BestKpm) return;
             S.BestKpm = kpm;
             Dirty = true;
@@ -774,6 +892,7 @@ namespace BongoBro
             S.Streak = S.LastDay == yesterday ? S.Streak + 1 : 1;
             S.LastDay = key;
             Quests.Refresh(S);
+            WeeklyQuests.Refresh(S);
             // coming back the next day pays: a box per day of the streak, a gold one every 7th
             int boxes = 0, gold = 0;
             if (S.Streak >= 2)
@@ -782,6 +901,7 @@ namespace BongoBro
                 if (S.Streak % 7 == 0) gold = 1;
                 S.Boxes += boxes;
                 S.GoldBoxes += gold;
+                ClampBoxes();
             }
             Save();
             CheckAchievements();
@@ -795,6 +915,7 @@ namespace BongoBro
                 if (S.Achieved.Contains(a.Id) || a.Progress(S) < a.Target) continue;
                 S.Achieved.Add(a.Id);
                 if (a.Gold) S.GoldBoxes++; else S.Boxes += a.Boxes;
+                ClampBoxes();
                 Save();
                 if (Unlocked != null) Unlocked(a);
             }
@@ -809,6 +930,7 @@ namespace BongoBro
             if (it.Rarity == Rarity.Immortal) S.LuckyImm++;
             if (!isNew) S.Shards += Items.ShardValue(it.Rarity);
             Quests.OnBoxOpened(S);
+            WeeklyQuests.OnBoxOpened(S);
             Save();
             CheckAchievements();
             return it;
@@ -826,6 +948,7 @@ namespace BongoBro
             isNew = S.Owned.Add(it.Id);
             if (!isNew) S.Shards += Items.ShardValue(it.Rarity);
             Quests.OnBoxOpened(S);
+            WeeklyQuests.OnBoxOpened(S);
             Save();
             CheckAchievements();
             return it;
@@ -833,21 +956,28 @@ namespace BongoBro
 
         public static Item OpenNewYearBox(out bool isNew)
         {
-            S.NyBoxes--;
+            return OpenSeasonBox(Seasons.NewYearEv, out isNew);
+        }
+
+        // a seasonal box: its counter goes down, the item comes from the event collection
+        public static Item OpenSeasonBox(SeasonEvent ev, out bool isNew)
+        {
+            if (ev == Seasons.NewYearEv) S.NyBoxes--; else S.LoveBoxes--;
             S.Opened++;
-            Item it = Items.RollNewYear(Rnd, S.Owned);
+            Item it = Items.RollSeason(Rnd, S.Owned, ev);
             isNew = S.Owned.Add(it.Id);
             if (!isNew) S.Shards += Items.ShardValue(it.Rarity);
             Quests.OnBoxOpened(S);
+            WeeklyQuests.OnBoxOpened(S);
             Save();
             CheckAchievements();
             return it;
         }
 
-        // The exchange: a duplicate-free way to get a specific item (New Year collection excluded).
+        // The exchange: a duplicate-free way to get a specific item (seasonal collections excluded).
         public static bool BuyWithShards(Item it)
         {
-            if (it == null || it.NewYear || S.Owned.Contains(it.Id)) return false;
+            if (it == null || it.Season != null || S.Owned.Contains(it.Id)) return false;
             int price = Items.ShardPrice(it.Rarity);
             if (S.Shards < price) return false;
             S.Shards -= price;
@@ -862,6 +992,7 @@ namespace BongoBro
         {
             if (!S.Owned.Contains(it.Id)) return;
             S.SetEquipped(it.Slot, it.Id);
+            if (it.Slot == Slot.Sound) Sound.Key(true);   // hear the pack right away
             Save();
             CheckAchievements();
         }
@@ -887,6 +1018,8 @@ namespace BongoBro
             new GearSet("set_sausage", "Гриль-мастер", Rarity.Rare, "Жар гриля, дымок и сосиски на нажатиях", Characters.Yura),
             new GearSet("set_melon", "Бахча", Rarity.Rare, "Арбузный дождь и семечки на нажатиях", Characters.Vlad),
             new GearSet("set_beer", "Пивной фестиваль", Rarity.Rare, "Флажки, пузырьки и брызги пены на нажатиях", Characters.Stas),
+            new GearSet("set_hustle", "Суетология", Rarity.Rare, "Мигающий таймер дедлайна и всплески энергии на нажатиях", Characters.Pasha),
+            new GearSet("set_ninja", "Ниндзя", Rarity.Legendary, "Бамбуковая роща, туман и сюрикен на нажатиях"),
         };
 
         // a personal set's bonus works only on its own character
@@ -946,6 +1079,8 @@ namespace BongoBro
             new Achievement("ach_keys250k", "Легенда клавиатуры", "Нажать 250 000 клавиш", 250000, 0, true, s => s.Keys),
             new Achievement("ach_legendary", "Королевская коллекция", "Собрать все " + Items.OfRarity(Rarity.Legendary).Count + " legendary-предметов", Items.OfRarity(Rarity.Legendary).Count, 0, true, OwnedLegendary),
             new Achievement("ach_speed550", "Бог скорости", "Нажать 550 клавиш за одну минуту", 550, 0, true, s => s.BestKpm),
+            new Achievement("ach_wpm60", "Машинистка", "Набрать 60 слов в минуту в тесте скорости печати", 60, 2, false, s => s.BestWpm),
+            new Achievement("ach_wpm90", "Стенографистка", "Набрать 90 слов в минуту в тесте скорости печати", 90, 0, true, s => s.BestWpm),
             new Achievement("ach_owl", "Сова", "Нажать 500 клавиш между 0:00 и 5:00", 500, 1, false, s => s.NightKeys),
             new Achievement("ach_zoo", "Зоопарк", "Собрать 10 питомцев", 10, 2, false, OwnedPets),
             new Achievement("ach_setfull", "Полный комплект", "Собрать все 4 вещи любого сета", 4, 2, false, BestSet),
@@ -953,7 +1088,8 @@ namespace BongoBro
             new Achievement("ach_yura", "Сосисочник", "Нажать 10 000 клавиш за Юру", 10000, 1, false, s => s.KeysYura),
             new Achievement("ach_vlad", "Арбузный сок", "Нажать 10 000 клавиш за Влада", 10000, 1, false, s => s.KeysVlad),
             new Achievement("ach_stas", "Стасян одобряет", "Нажать 10 000 клавиш за Стасяна", 10000, 1, false, s => s.KeysStas),
-            new Achievement("ach_gang", "Вся банда", "Нажать по 1 000 клавиш за каждого персонажа", 1000, 2, false, s => Math.Min(s.KeysYura, Math.Min(s.KeysVlad, s.KeysStas))),
+            new Achievement("ach_pasha", "Суетология", "Нажать 10 000 клавиш за Пашу", 10000, 1, false, s => s.KeysPasha),
+            new Achievement("ach_gang", "Вся банда", "Нажать по 1 000 клавиш за каждого персонажа", 1000, 2, false, s => Math.Min(Math.Min(s.KeysYura, s.KeysVlad), Math.Min(s.KeysStas, s.KeysPasha))),
             new Achievement("ach_streak30", "Железная воля", "Запускать BongoBro 30 дней подряд", 30, 3, false, s => s.Streak),
             new Achievement("ach_million", "Миллионер", "Нажать 1 000 000 клавиш", 1000000, 0, true, s => s.Keys),
             new Achievement("ach_top3", "Пьедестал", "Попасть в топ-3 лидерборда (от " + Game.TopMinPlayers + " игроков)", 1, 0, true, s => s.BestRank > 0 && s.BestRank <= 3 ? 1 : 0),

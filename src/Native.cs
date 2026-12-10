@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 
 namespace BongoBro
@@ -14,6 +15,25 @@ namespace BongoBro
         [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk);
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+        [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint idThread);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ToUnicodeEx(uint wVirtKey, uint wScanCode, byte[] lpKeyState, [Out] StringBuilder pwszBuff, int cchBuff, uint wFlags, IntPtr dwhkl);
+
+        // Translates a low-level hook key event to a typed character, honouring the active layout
+        // (Russian letters need this: vk codes alone only tell where the key sits).
+        public static char VkToChar(int vk, int scanCode)
+        {
+            byte[] ks = new byte[256];
+            if ((GetAsyncKeyState(0x10) & 0x8000) != 0) ks[0x10] = 0x80;   // Shift held
+            if ((GetAsyncKeyState(0x14) & 0x0001) != 0) ks[0x14] = 0x01;   // CapsLock toggled
+            IntPtr fg = GetForegroundWindow();
+            uint pid;
+            uint tid = fg == IntPtr.Zero ? 0 : GetWindowThreadProcessId(fg, out pid);
+            StringBuilder sb = new StringBuilder(8);
+            int n = ToUnicodeEx((uint)vk, (uint)scanCode, ks, sb, 8, 0, GetKeyboardLayout(tid));
+            return n == 1 ? sb[0] : '\0';
+        }
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();

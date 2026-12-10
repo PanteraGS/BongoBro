@@ -75,7 +75,10 @@ namespace BongoBro
             { "set_astro_alien", new float[] { -52, -19, 0, 0 } },
             { "set_sausage_dachshund", new float[] { -44, -26, 0, 17 } },
             { "set_beer_hop", new float[] { -58, -14, 20, 0 } },
+            { "set_hustle_bean", new float[] { -42, -12, 24, 0 } },
+            { "set_ninja_crow", new float[] { -44, -24, 22, 0 } },
             { "ny_snowman", new float[] { -60, -27, 0, 0 } },
+            { "vl_cupid", new float[] { -42, -16, 24, 0 } },
         };
 
         // Малыш: a bow on the head; Подросток: a neckerchief with a star;
@@ -173,7 +176,10 @@ namespace BongoBro
                 case "set_astro_alien": Alien(g, t, sleep); break;
                 case "set_sausage_dachshund": Dachshund(g, t, sleep); break;
                 case "set_beer_hop": HopCone(g, t, sleep); break;
+                case "set_hustle_bean": CoffeeBean(g, t, sleep); break;
+                case "set_ninja_crow": NinjaCrow(g, t, sleep); break;
                 case "ny_snowman": Snowman(g, t, sleep); break;
+                case "vl_cupid": Cupid(g, t, sleep); break;
             }
         }
 
